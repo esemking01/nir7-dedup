@@ -1,0 +1,7 @@
+rapidfuzz>=3.0
+pandas>=2.0
+numpy
+matplotlib
+recordlinkage==0.16
+splink==5.0.0
+psycopg2-binary
