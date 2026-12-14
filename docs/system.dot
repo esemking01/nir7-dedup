@@ -1,0 +1,22 @@
+digraph S {
+  graph [rankdir=TB, nodesep=0.5, ranksep=0.32, fontname="Liberation Serif", dpi=220, newrank=true];
+  node [fontname="Liberation Serif", fontsize=12, shape=box, penwidth=1.2, height=0.5, width=2.4];
+  edge [arrowsize=0.7, penwidth=1.1];
+  src [label="Выгрузка из учётной\nсистемы (CSV, Excel)", shape=note];
+  load [label="Модуль загрузки"];
+  subgraph cluster_core { label="Ядро (модуль dedup)"; fontsize=12; style=rounded; color="#555555";
+    nrm [label="Модуль нормализации"]; blk [label="Модуль блокировки"]; cmp [label="Модуль сравнения"];
+    cls [label="Модуль классификации"]; grp [label="Модуль группировки"];
+    nrm -> blk -> cmp -> cls -> grp; }
+  db  [label="SQLite: параметры модели,\nжурнал объединений", shape=cylinder, width=2.6];
+  gui [label="Графический интерфейс:\nгруппы, спорные пары,\nвклад полей"];
+  qa  [label="Модуль оценки\nкачества и обучения"];
+  op  [label="Оператор", shape=ellipse, width=1.4];
+  res [label="Очищенная таблица", shape=note];
+  src -> load -> nrm;
+  grp -> gui; cls -> db [dir=both];
+  gui -> op [dir=both]; gui -> res; gui -> db;
+  op -> qa [label=" разметка", fontsize=10]; qa -> db;
+  {rank=same; cls; db}
+  {rank=same; gui; qa}
+}

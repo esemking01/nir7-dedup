@@ -1,0 +1,33 @@
+digraph G {
+  graph [rankdir=TB, nodesep=0.3, ranksep=0.28, fontname="Liberation Serif", dpi=220];
+  node  [fontname="Liberation Serif", fontsize=12, shape=box, width=3.6, height=0.45, penwidth=1.2];
+  edge  [arrowsize=0.7, penwidth=1.1];
+  s   [label="Начало", shape=box, style=rounded, width=1.6];
+  in  [label="Ввод таблицы записей R\n(и параметров модели w, tв, tн)", shape=parallelogram, width=3.8];
+  nrm [label="Нормализация значений ν(aᵢₖ),\nопределение пола g(rᵢ)"];
+  blk [label="Многопроходная блокировка:\nмножество пар-кандидатов C"];
+  loop[label="Для каждой пары (rᵢ, rⱼ) ∈ C", shape=hexagon, width=3.6];
+  vec [label="Вектор сходства γᵢⱼ\nс выбором перестановки полей ФИО"];
+  vt  [label="V(rᵢ, rⱼ)?\n(правила-запреты)", shape=diamond, width=2.6, height=0.9];
+  sc  [label="Вес пары S(γᵢⱼ)"];
+  up  [label="S ≥ tв и\nподтверждено?", shape=diamond, width=2.6, height=0.9];
+  lo  [label="S ≥ tн?", shape=diamond, width=2.0, height=0.75];
+  d1  [label="δ = 1: дубликат", width=2.0];
+  dh  [label="δ = ½: на проверку", width=2.0];
+  d0  [label="δ = 0: не дубликат", width=2.0];
+  grp [label="Группировка: компоненты связности\nграфа G = (R, M̂)"];
+  out [label="Вывод групп дубликатов\nи спорных пар", shape=parallelogram, width=3.6];
+  e   [label="Конец", shape=box, style=rounded, width=1.6];
+  s -> in -> nrm -> blk -> loop -> vec -> vt;
+  vt -> sc [label=" нет", fontname="Liberation Serif", fontsize=11];
+  vt -> d0 [label=" да", fontname="Liberation Serif", fontsize=11];
+  sc -> up;
+  up -> d1 [label=" да", fontname="Liberation Serif", fontsize=11];
+  up -> lo [label=" нет", fontname="Liberation Serif", fontsize=11];
+  lo -> dh [label=" да", fontname="Liberation Serif", fontsize=11];
+  lo -> d0 [label=" нет", fontname="Liberation Serif", fontsize=11];
+  {rank=same; d1; dh; d0}
+  el  [label="Конец цикла по парам", shape=hexagon, width=3.6];
+  d0 -> el; dh -> el; d1 -> el;
+  el -> grp -> out -> e;
+}
