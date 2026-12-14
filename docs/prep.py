@@ -116,7 +116,7 @@ for eid in pick:
                        r["ДатаРождения"], r["Телефон"], r["distortions"].replace(",", ", ")])
 for b in blocks:
     if b["t"] == "SAMPLE":
-        b.update(t="table", cap="Таблица Б.1 – Фрагмент тестовой выборки",
+        b.update(t="table", cap="Таблица В.1 – Фрагмент тестовой выборки",
                  widths=[6, 7, 14, 11, 15, 12, 15, 20], rows=sample, small=True)
 
 bib = [BIB[k] for k in order]
