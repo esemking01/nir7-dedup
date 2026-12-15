@@ -117,7 +117,7 @@ for eid in pick:
 for b in blocks:
     if b["t"] == "SAMPLE":
         b.update(t="table", cap="Таблица В.1 – Фрагмент тестовой выборки",
-                 widths=[6, 7, 14, 11, 15, 12, 15, 20], rows=sample, small=True)
+                 widths=[6, 9, 13, 11, 15, 12, 15, 19], rows=sample, small=True)
 
 bib = [BIB[k] for k in order]
 unused = set(BIB) - set(order)
