@@ -4,7 +4,9 @@
                 python gen_data.py --seed 2 --out data/test.csv
 и запущенный PostgreSQL с расширениями pg_trgm и fuzzystrmatch (см. README).
 
-Результаты: results/results.json и графики results/*.png
+Результаты: results_run/results.json и графики results_run/*.png
+(значения из отчета сохранены в results/; PostgreSQL необязателен – без него
+два решения на PostgreSQL пропускаются).
 """
 import csv
 import json
@@ -27,7 +29,8 @@ from dedup import HybridDeduper, candidate_pairs, closure_pairs, confirmed, norm
 from gen_data import generate
 
 warnings.filterwarnings("ignore")
-os.makedirs("results", exist_ok=True)
+# результаты отчета лежат в results/; новый запуск пишет в results_run/, чтобы их не затереть
+OUT = os.environ.get("OUT", "results_run")
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "axes.spines.top": False,
                      "axes.spines.right": False, "axes.edgecolor": "#666666",
                      "axes.labelcolor": "#191919", "xtick.color": "#666666",
@@ -54,11 +57,17 @@ def prf(found, M):
     return dict(P=round(p, 3), R=round(r, 3), F1=round(f, 3), found=len(found))
 
 
+PG = None
+
+
 def methods():
-    return [("fuzzy", B.FuzzyThreshold()), ("pg_trgm", B.Postgres("trgm")),
-            ("pg_lev", B.Postgres("lev")), ("rl_ecm", B.RecordLinkage("ecm")),
-            ("rl_nb", B.RecordLinkage("nb")), ("splink", B.Splink(False)),
-            ("splink_ru", B.Splink(True)), ("hybrid", HybridDeduper())]
+    global PG
+    if PG is None:
+        PG = B.pg_available()
+    pg = [("pg_trgm", B.Postgres("trgm")), ("pg_lev", B.Postgres("lev"))] if PG else []
+    return ([("fuzzy", B.FuzzyThreshold())] + pg +
+            [("rl_ecm", B.RecordLinkage("ecm")), ("rl_nb", B.RecordLinkage("nb")),
+             ("splink", B.Splink(False)), ("splink_ru", B.Splink(True)), ("hybrid", HybridDeduper())])
 
 
 def distortion_recall(found, rows):
@@ -120,7 +129,7 @@ def main():
 
     # ---------- 2. полнота по видам искажений
     R["by_distortion"] = {k: distortion_recall(preds[k]["auto"], test)
-                          for k in ["fuzzy", "pg_trgm", "rl_nb", "splink", "hybrid"]}
+                          for k in ["fuzzy", "pg_trgm", "rl_nb", "splink", "hybrid"] if k in preds}
 
     # ---------- 3. анализ ошибок гибридного алгоритма
     recs = {r["id"]: r for r in normalize(test)}
@@ -214,7 +223,7 @@ def main():
         curve.append((t, round(p, 3), round(r, 3), round(2 * p * r / max(p + r, 1e-9), 3)))
     R["curve"] = curve
 
-    with open("results/results.json", "w", encoding="utf-8") as f:
+    with open(f"{OUT}/results.json", "w", encoding="utf-8") as f:
         json.dump(R, f, ensure_ascii=False, indent=1)
     figures(R)
     print("done")
@@ -226,6 +235,8 @@ def figures(R):
     labels = ["fuzzywuzzy\n(порог)", "PostgreSQL\npg_trgm", "PostgreSQL\nЛевенштейн",
               "recordlinkage\n(EM)", "recordlinkage\n(разметка)", "Splink\n(EM)",
               "Splink (EM) +\nнормализация", "Гибридный\nалгоритм"]
+    labels = [l for k, l in zip(keys, labels) if k in R["main"]]
+    keys = [k for k in keys if k in R["main"]]
     vals = [R["main"][k]["F1"] for k in keys]
     fig, ax = plt.subplots(figsize=(8.5, 3.6), dpi=200)
     bars = ax.bar(range(len(keys)), vals, width=0.6,
@@ -239,7 +250,7 @@ def figures(R):
     ax.set_ylabel("F1-мера на тестовой выборке")
     ax.grid(axis="x", visible=False)
     fig.tight_layout()
-    fig.savefig("results/fig_f1_methods.png")
+    fig.savefig(f"{OUT}/fig_f1_methods.png")
     plt.close(fig)
 
     # рисунок: полнота по видам искажений
@@ -263,7 +274,7 @@ def figures(R):
     ax.grid(axis="y", visible=False)
     ax.legend(frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.4, 1.0), fontsize=9)
     fig.tight_layout()
-    fig.savefig("results/fig_recall_distortions.png")
+    fig.savefig(f"{OUT}/fig_recall_distortions.png")
     plt.close(fig)
 
     # рисунок: точность, полнота, F1 гибридного алгоритма в зависимости от порога
@@ -281,7 +292,7 @@ def figures(R):
     ax.xaxis.set_major_formatter(COMMA)
     ax.legend(frameon=False, loc="lower left", fontsize=9)
     fig.tight_layout()
-    fig.savefig("results/fig_threshold.png")
+    fig.savefig(f"{OUT}/fig_threshold.png")
     plt.close(fig)
 
     # рисунок: число сравниваемых пар
@@ -296,13 +307,14 @@ def figures(R):
     ax.set_ylabel("Число сравниваемых пар")
     ax.legend(frameon=False, fontsize=9)
     fig.tight_layout()
-    fig.savefig("results/fig_scale.png")
+    fig.savefig(f"{OUT}/fig_scale.png")
     plt.close(fig)
 
 
 if __name__ == "__main__":
     import sys
+    os.makedirs(OUT, exist_ok=True)
     if len(sys.argv) > 1 and sys.argv[1] == "figures":
-        figures(json.load(open("results/results.json", encoding="utf-8")))
+        figures(json.load(open(f"{OUT}/results.json", encoding="utf-8")))
     else:
         main()

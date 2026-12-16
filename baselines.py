@@ -96,7 +96,18 @@ class FuzzyThreshold:
 
 
 # ------------------------------------------------------------ 2. PostgreSQL
-PG_DSN = os.environ.get("PG_DSN", "host=/tmp/pg port=5433 user=postgres dbname=postgres")
+PG_DSN = os.environ.get("PG_DSN", "host=localhost port=5432 user=postgres dbname=postgres")
+
+
+def pg_available():
+    """True, если PostgreSQL доступен по строке PG_DSN (иначе эксперимент идет без него)."""
+    try:
+        import psycopg2
+        psycopg2.connect(PG_DSN, connect_timeout=3).close()
+        return True
+    except Exception as e:
+        print(f"PostgreSQL недоступен ({type(e).__name__}): решения pg_trgm и fuzzystrmatch пропущены")
+        return False
 
 
 class Postgres:
