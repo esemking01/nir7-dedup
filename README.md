@@ -22,14 +22,16 @@
 
 ## Запуск
 
+Пошаговая инструкция для Windows – в файле `КАК_ЗАПУСТИТЬ.md` (setup.bat, demo.bat, experiment.bat).
+
 ```bash
 pip install -r requirements.txt
-python gen_data.py --seed 1 --out data/train.csv
-python gen_data.py --seed 2 --out data/test.csv
-# PostgreSQL 14+ с расширениями pg_trgm и fuzzystrmatch, строка подключения в PG_DSN
-export PG_DSN="host=localhost port=5432 user=postgres dbname=postgres"
-python experiment.py
+python demo.py          # пошаговая демонстрация алгоритма, несколько секунд
+python experiment.py    # все эксперименты, ~2 мин; результаты в results_run/
 ```
+
+PostgreSQL необязателен: если он недоступен по строке `PG_DSN`, два решения на PostgreSQL
+пропускаются. Значения из отчета сохранены в `results/`.
 
 Минимальный пример использования алгоритма:
 
