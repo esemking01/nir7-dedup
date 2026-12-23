@@ -2,3 +2,4 @@
 __pycache__/
 results_run/
 *.pyc
+docs/
